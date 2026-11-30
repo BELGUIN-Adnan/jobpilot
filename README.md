@@ -12,7 +12,8 @@ application's status (applied → interview → offer / rejected), and see stati
 - Statistics: count per status, response rate, average known salary, best offer
 - Duplicates are refused (same title, company and city, ignoring case)
 - The menu never crashes on wrong input (letters, unknown ids, unknown statuses)
-
+- Clear messages when something is refused (duplicate, unknown id, move not allowed)
+ 
 ## How to run
 
 - requirements: Java 25.
@@ -32,12 +33,13 @@ application's status (applied → interview → offer / rejected), and see stati
 
 ## Tests
 
-47 tests, written with a small `check(...)` method (JUnit comes in v2). They cover:
+49 tests, written with a small `check(...)` method (JUnit comes in v2). They cover:
 
 - the status rules (allowed moves, no going back, nothing after a final status)
 - the cleaning in `JobOffer` (spaces, negative salary)
 - duplicates, no capacity limit (50 000 offers), unknown ids
 - the statistics, including the count by status and an empty tracker
+- clear error messages (exceptions)
 
 ## Roadmap
 

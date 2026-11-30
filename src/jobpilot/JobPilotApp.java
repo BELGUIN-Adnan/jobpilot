@@ -17,11 +17,11 @@ public class JobPilotApp {
             choice = choice(scanner);
             switch (choice) {
                 case 1 -> {
-                    Application app = tracker.add(addJobOffer(scanner));
-                    if (app == null) {
-                        System.out.println("Not added: this offer is already in your list.");
-                    } else {
+                    try {
+                        Application app = tracker.add(addJobOffer(scanner));
                         System.out.printf("Saved as #%d%n", app.getId());
+                    } catch (DuplicateOfferException e) {
+                        System.out.println("Not added. " + e.getMessage());
                     }
                 }
                 case 2 -> listAllApps(tracker);
@@ -119,10 +119,14 @@ public class JobPilotApp {
             Status nextStatus = Status.fromText(status);
             if (nextStatus == null) {
                 System.out.println("unknown status.");
-            } else if (tracker.changeStatus(choice, nextStatus)) {
+                return;
+            }
+            try {
+                tracker.changeStatus(choice, nextStatus);
                 System.out.println("done.");
-            } else System.out.printf("Not allowed: %s → %s%n",
-                    tracker.findById(choice).getStatus(), nextStatus);
+            } catch (ApplicationNotFoundException | IllegalStateException e) {
+                System.out.println(e.getMessage());
+            }
         }
     }
 

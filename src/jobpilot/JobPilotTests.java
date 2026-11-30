@@ -7,6 +7,23 @@ public class JobPilotTests {
     public static void main(String[] args) {
         runTests();
     }
+    private static String addError(ApplicationTracker tracker, JobOffer offer) {
+        try {
+            tracker.add(offer);
+            return "no error";
+        } catch (RuntimeException e) {
+            return e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+    }
+
+    private static String changeStatusError(ApplicationTracker tracker, int id, Status next) {
+        try {
+            tracker.changeStatus(id, next);
+            return "no error";
+        } catch (RuntimeException e) {
+            return e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+    }
 
     public static void runTests() {
         JobOffer ntt = new JobOffer("  Backend Developer ", "NTT DATA", "Tetouan", 9000);
@@ -21,11 +38,18 @@ public class JobPilotTests {
         //ApplicationTracker JUNIT like tests
         check("JP-4 add returns the application", a1 != null && a1.getOffer().company().equals("NTT DATA")
                 && a3 != null && tracker.size() == 3);
-        check("JP-4 null offer refused", tracker.add(null) == null);
+        check("JP-10 null offer refused", addError(tracker, null).equals("IllegalArgumentException: The offer is required."));
         check("JP-4 findById", tracker.findById(a2.getId()) == a2 && tracker.findById(-1) == null);
-        check("JP-4 changeStatus", tracker.changeStatus(a1.getId(), Status.INTERVIEW) && a1.getStatus() == Status.INTERVIEW);
-        check("JP-4 changeStatus refused", !tracker.changeStatus(a1.getId(), Status.APPLIED)
-                && !tracker.changeStatus(-1, Status.REJECTED));
+
+        tracker.changeStatus(a1.getId(), Status.INTERVIEW);
+        check("JP-4 changeStatus", a1.getStatus() == Status.INTERVIEW);
+        check("JP-10 move refused, with the reason",
+                changeStatusError(tracker, a1.getId(), Status.APPLIED).equals("IllegalStateException: Not allowed: INTERVIEW → APPLIED.")
+                        && a1.getStatus() == Status.INTERVIEW);
+        check("JP-10 unknown id",
+                changeStatusError(tracker, 99, Status.REJECTED).equals("ApplicationNotFoundException: No application with id 99."));
+        check("JP-10 null status", changeStatusError(tracker, a1.getId(), null).equals("IllegalArgumentException: The status is required."));
+
         List<Application> copy = tracker.all();
         copy.set(0, null);
         check("JP-4 all() is a copy", copy.size() == 3 && tracker.all().getFirst() == a1);
@@ -83,11 +107,11 @@ public class JobPilotTests {
         JobOffer offer1 = new JobOffer("Java Developer", "Acme", "Casablanca", 12000);
         JobOffer offer2 = new JobOffer("Java Developer", "Acme", "Casablanca", 12000);
 
-        Application first = track.add(offer1);
-        Application second = track.add(offer2);
-
-        check("JP-4 duplicate offer returns null", second == null);
+        track.add(offer1);
+        check("JP-10 duplicate refused, with the reason",
+                addError(track, offer2).equals("DuplicateOfferException: Already in your list: Java Developer @ Acme (Casablanca)"));
         check("JP-4 duplicate offer does not change size", track.size() == 1);
+
         check("JP-1 fromText with extra words", Status.fromText("fdgjdlkj offer") == null);
 
         //PO new rule checker
@@ -95,8 +119,9 @@ public class JobPilotTests {
         cities.add(new JobOffer("Java Developer", "NTT DATA", "Tetouan", 9000));
         check("JP-4 same job, other city is not a duplicate",
                 cities.add(new JobOffer("java developer", "ntt data", "Casablanca", 9000)) != null);
+
         check("JP-4 duplicate ignores case and salary",
-                cities.add(new JobOffer("JAVA DEVELOPER", "Ntt Data", "tetouan", 12000)) == null);
+                addError(cities, new JobOffer("JAVA DEVELOPER", "Ntt Data", "tetouan", 12000)).startsWith("DuplicateOfferException"));
 
         ApplicationTracker big = new ApplicationTracker();
         for (int i = 1; i <= 100; i++) {
@@ -124,8 +149,8 @@ public class JobPilotTests {
             many.add(new JobOffer("Dev " + i, "Company", "Tetouan", 0));
         }
         check("JP-9 50 000 offers", many.size() == 50_000);
-        check("JP-9 duplicate still refused", many.add(new JobOffer("DEV 7", "company", "TETOUAN", 0)) == null);
 
+        check("JP-9 duplicate still refused", addError(many, new JobOffer("DEV 7", "company", "TETOUAN", 0)).startsWith("DuplicateOfferException"));
 
     }
 

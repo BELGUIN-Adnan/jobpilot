@@ -13,14 +13,17 @@ public class ApplicationTracker {
     private final Set<OfferKey> keys = new HashSet<>();
 
     public Application add(JobOffer offer) {
-        if (offer == null || !keys.add(OfferKey.from(offer))) {
-            return null;
+        if (offer == null) {
+            throw new IllegalArgumentException("The offer is required.");
         }
-
+        if (!keys.add(OfferKey.from(offer))) {
+            throw new DuplicateOfferException("Already in your list: " + offer.label());
+        }
         Application newApp = new Application(offer);
         applications.add(newApp);
         return newApp;
     }
+
 
     public int size() {
         return applications.size();
@@ -38,15 +41,18 @@ public class ApplicationTracker {
         return null;
     }
 
-    public boolean changeStatus(int id, Status next) {
+    public void changeStatus(int id, Status next) {
         if (next == null) {
-            return false;
+            throw new IllegalArgumentException("The status is required.");
         }
         Application foundApp = findById(id);
-        if (foundApp != null) {
-            return foundApp.moveTo(next);
+        if (foundApp == null) {
+            throw new ApplicationNotFoundException("No application with id " + id + ".");
         }
-        return false;
+        Status current = foundApp.getStatus();
+        if (!foundApp.moveTo(next)) {
+            throw new IllegalStateException("Not allowed: " + current + " → " + next + ".");
+        }
     }
 
     public List<Application> all() {
