@@ -6,8 +6,13 @@ target/
 build/
 out/
 
-# IDE: personal settings only (project files in .idea/ and *.iml ARE committed,
-# so the project opens the same way on both PCs)
+# IDE: personal settings, and the files IntelliJ rebuilds from pom.xml
+*.iml
+.idea/modules.xml
+.idea/compiler.xml
+.idea/jarRepositories.xml
+.idea/libraries/
+
 .idea/workspace.xml
 .idea/usage.statistics.xml
 .idea/shelf/

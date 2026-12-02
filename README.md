@@ -13,12 +13,12 @@ application's status (applied → interview → offer / rejected), and see stati
 - Duplicates are refused (same title, company and city, ignoring case)
 - The menu never crashes on wrong input (letters, unknown ids, unknown statuses)
 - Clear messages when something is refused (duplicate, unknown id, move not allowed)
- 
+
 ## How to run
 
-- requirements: Java 25.
-- run the JobPilotApp.java.
-- this one for tests only JobPilotTests.java.
+- Requirements: Java 25 and Maven (IntelliJ includes Maven).
+- Open the folder in IntelliJ as a Maven project, then run `JobPilotApp`.
+- Tests: run `JobPilotTests` (moving to JUnit in the next version).
 
 ## Design
 
