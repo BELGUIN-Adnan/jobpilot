@@ -18,7 +18,7 @@ application's status (applied → interview → offer / rejected), and see stati
 
 - Requirements: Java 25 and Maven (IntelliJ includes Maven).
 - Open the folder in IntelliJ as a Maven project, then run `JobPilotApp`.
-- Tests: run `JobPilotTests` (moving to JUnit in the next version).
+- Tests: run `test` in the Maven panel (or `mvn test`).
 
 ## Design
 
@@ -33,7 +33,7 @@ application's status (applied → interview → offer / rejected), and see stati
 
 ## Tests
 
-49 tests, written with a small `check(...)` method (JUnit comes in v2). They cover:
+A suite of 52 JUnit tests covering core behavior, edge cases, and validation:
 
 - the status rules (allowed moves, no going back, nothing after a final status)
 - the cleaning in `JobOffer` (spaces, negative salary)
