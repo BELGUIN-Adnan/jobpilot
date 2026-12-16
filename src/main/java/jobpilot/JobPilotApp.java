@@ -111,7 +111,7 @@ public class JobPilotApp {
     public static void changeStatus(ApplicationTracker tracker, Scanner scanner) {
         System.out.print("enter the id : ");
         int choice = choice(scanner);
-        if (tracker.findById(choice) == null) {
+        if (tracker.findById(choice).isEmpty()) {
             System.out.println("unknown id");
         } else {
             System.out.print("enter the status : ");
@@ -138,10 +138,10 @@ public class JobPilotApp {
         }
         System.out.printf("Response rate: %.1f%%%n", tracker.responseRate());
         System.out.printf("Average known salary: %.2f MAD%n", tracker.averageSalary());
-        if (tracker.bestOffer() == null) {
-            System.out.println("Best offer: none yet");
-        } else {
-            System.out.printf("Best offer: %s%n", tracker.bestOffer().getOffer().label());
-        }
+        String label = tracker.bestOffer()
+                .map(app -> app.getOffer().label())
+                .orElse("none yet");
+
+        System.out.printf("Best offer: %s%n", label);
     }
 }

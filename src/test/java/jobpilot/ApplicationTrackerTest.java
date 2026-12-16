@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
@@ -82,14 +83,29 @@ class ApplicationTrackerTest {
 
     @Test
     void findById() {
-        assertEquals(a2, tracker.findById(a2.getId()));
-        assertNull(tracker.findById(-1));
+        assertEquals(a2, tracker.findById(a2.getId()).orElse(null));
+        assertTrue(tracker.findById(-1).isEmpty());
     }
 
     @Test
     void changeStatusMovesTheApplication() {
         tracker.changeStatus(a1.getId(), Status.INTERVIEW);
-        assertEquals(Status.INTERVIEW, tracker.findById(a1.getId()).getStatus());
+        assertEquals(Status.INTERVIEW, tracker.findById(a1.getId()).map(Application::getStatus).orElse(null));
+    }
+
+    @Test
+    void bestOfferIncludesAnOfferWithUnknownSalary() {
+        ApplicationTracker freshTracker = new ApplicationTracker();
+        JobOffer offerWithoutSalary = new JobOffer("Java Developer", "Capgemini", "Casablanca", 0);
+        Application app = freshTracker.add(offerWithoutSalary);
+
+        freshTracker.changeStatus(app.getId(), Status.INTERVIEW);
+        freshTracker.changeStatus(app.getId(), Status.OFFER);
+
+        Optional<Application> best = freshTracker.bestOffer();
+
+        assertTrue(best.isPresent());
+        assertEquals(app, best.get());
     }
 
     @Test
@@ -144,14 +160,14 @@ class ApplicationTrackerTest {
 
     @Test
     void noBestOfferYet() {
-        assertNull(tracker.bestOffer());
+        assertTrue(tracker.bestOffer().isEmpty());
     }
 
     @Test
     void bestOffer() {
         tracker.changeStatus(a1.getId(), Status.INTERVIEW);
         tracker.changeStatus(a1.getId(), Status.OFFER);
-        assertEquals(a1, tracker.bestOffer());
+        assertEquals(a1, tracker.bestOffer().orElse(null));
     }
 
     @Test
@@ -159,7 +175,7 @@ class ApplicationTrackerTest {
         ApplicationTracker newTracker = new ApplicationTracker();
         assertEquals(0, newTracker.responseRate());
         assertEquals(0, newTracker.averageSalary());
-        assertNull(newTracker.bestOffer());
+        assertTrue(newTracker.bestOffer().isEmpty());
     }
 
     @Test

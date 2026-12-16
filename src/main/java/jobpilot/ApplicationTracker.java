@@ -1,11 +1,6 @@
 package jobpilot;
 
-import java.util.List;
-import java.util.ArrayList;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.Set;
-import java.util.HashSet;
+import java.util.*;
 
 public class ApplicationTracker {
 
@@ -29,26 +24,19 @@ public class ApplicationTracker {
         return applications.size();
     }
 
-    public Application findById(int id) {
+    public Optional<Application> findById(int id) {
         if (id <= 0) {
-            return null;
+            return Optional.empty();
         }
-        for (Application application : applications) {
-            if (application.getId() == id) {
-                return application;
-            }
-        }
-        return null;
+        return applications.stream().filter(application -> application.getId() == id).findFirst();
     }
 
     public void changeStatus(int id, Status next) {
         if (next == null) {
             throw new IllegalArgumentException("The status is required.");
         }
-        Application foundApp = findById(id);
-        if (foundApp == null) {
-            throw new ApplicationNotFoundException("No application with id " + id + ".");
-        }
+        Application foundApp = findById(id)
+                .orElseThrow(() -> new ApplicationNotFoundException("No application with id " + id + "."));
         Status current = foundApp.getStatus();
         if (!foundApp.moveTo(next)) {
             throw new IllegalStateException("Not allowed: " + current + " → " + next + ".");
@@ -63,23 +51,15 @@ public class ApplicationTracker {
         if (status == null) {
             return 0;
         }
-        int countStatus = 0;
-        for (Application application : applications) {
-            if (application.getStatus() == status) {
-                countStatus++;
-            }
-        }
-        return countStatus;
+        return (int) applications.stream()
+                .filter(application -> application.getStatus() == status)
+                .count();
     }
 
     public List<Application> byStatus(Status status) {
-        List<Application> result = new ArrayList<>();
-        for (Application application : applications) {
-            if (application.getStatus() == status) {
-                result.add(application);
-            }
-        }
-        return result;
+        return applications.stream()
+                .filter(application -> application.getStatus() == status)
+                .toList();
     }
 
     public double responseRate() {
@@ -90,32 +70,15 @@ public class ApplicationTracker {
     }
 
     public double averageSalary() {
-        int averageSalary = 0;
-        int count = 0;
-        for (Application application : applications) {
-            if (application.getOffer().hasSalary()) {
-                count++;
-                averageSalary += application.getOffer().salary();
-            }
-        }
-        if (count == 0) {
-            return 0.0;
-        }
-        return (double) averageSalary / count;
+        return applications.stream().filter(app -> app.getOffer() != null && app.getOffer().hasSalary())
+                .mapToDouble(app -> app.getOffer().salary()).average().orElse(0.0);
     }
 
-    public Application bestOffer() {
-        List<Application> offerApplication = byStatus(Status.OFFER);
-        if (offerApplication.isEmpty()) {
-            return null;
-        }
-        Application best = null;
-        for (Application application : offerApplication) {
-            if (best == null || application.getOffer().salary() > best.getOffer().salary()) {
-                best = application;
-            }
-        }
-        return best;
+    public Optional<Application> bestOffer() {
+        return byStatus(Status.OFFER).stream()
+                .filter(app -> app.getOffer() != null)
+                .max(Comparator.comparing(application -> application.getOffer().salary()));
+
     }
 
     public Map<Status, Integer> countByStatus() {
