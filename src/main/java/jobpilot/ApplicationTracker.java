@@ -93,4 +93,14 @@ public class ApplicationTracker {
         return result;
     }
 
+    public List<Application> search(String text) {
+        if (text == null || text.isBlank()) {
+            return List.of();
+        }
+        String editedText = text.trim().toLowerCase();
+        return applications.stream().filter(app -> app.getOffer().title().toLowerCase()
+                .contains(editedText)
+                || app.getOffer().company().toLowerCase().contains(editedText)
+                || app.getOffer().city().toLowerCase().contains(editedText)).toList();
+    }
 }

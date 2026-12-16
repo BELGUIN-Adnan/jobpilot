@@ -31,6 +31,10 @@ public class JobPilotApp {
                     listAppsByStatus(tracker, scanner.nextLine());
                 }
                 case 5 -> statistics(tracker);
+                case 6 -> {
+                    System.out.print("Search for: ");
+                    search(tracker, scanner);
+                }
                 case 0 -> System.out.println("Goodbye!");
                 default -> System.out.println("Unknown choice. ");
             }
@@ -38,7 +42,6 @@ public class JobPilotApp {
     }
 
     public static void menu() {
-        // this is from Udemy course. I remembered it the """
         String menu = """
                 === JobPilot v1 ===
                 1. Add an application
@@ -46,6 +49,7 @@ public class JobPilotApp {
                 3. Change a status
                 4. Filter by status
                 5. Statistics
+                6. Search
                 0. Quit
                 """;
         System.out.print(menu);
@@ -143,5 +147,19 @@ public class JobPilotApp {
                 .orElse("none yet");
 
         System.out.printf("Best offer: %s%n", label);
+    }
+
+    public static void search(ApplicationTracker tracker, Scanner scanner) {
+        String choice = scanner.nextLine();
+        if (choice.isBlank()) {
+            System.out.println("Please type something to search for.");
+            return;
+        }
+        List<Application> result = tracker.search(choice);
+        if (result.isEmpty()) {
+            System.out.printf("Nothing found for \"%s\".%n", choice.trim());
+        } else {
+            result.forEach(System.out::println);
+        }
     }
 }

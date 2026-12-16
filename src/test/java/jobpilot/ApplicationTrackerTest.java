@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -196,5 +197,47 @@ class ApplicationTrackerTest {
     void countByStatusOnEmptyTracker() {
         ApplicationTracker emptyTracker = new ApplicationTracker();
         assertEquals(0, emptyTracker.countByStatus().get(Status.REJECTED));
+    }
+
+    @Test
+    void searchByTitleFindsApplications() {
+        assertEquals(List.of(a2), tracker.search("java"));
+    }
+
+    @Test
+    void searchByCompanyFindsApplications() {
+        assertEquals(List.of(a1), tracker.search("NTT"));
+    }
+
+    @Test
+    void searchByCityFindsApplicationsIgnoringCasesAndExtraSpaces() {
+        assertEquals(List.of(a1), tracker.search(" TEToUaN "));
+    }
+
+    @Test
+    void searchByWrongTextFindsNoApplication() {
+        assertTrue(tracker.search("Banana").isEmpty());
+    }
+
+    @Test
+    void searchByBlankTextFindsNoApplication() {
+        assertTrue(tracker.search("").isEmpty());
+        assertTrue(tracker.search("   ").isEmpty());
+    }
+
+    @Test
+    void searchMatchingBothTitleAndCompanyReturnsApplicationOnlyOnce() {
+        Application app = tracker.add(new JobOffer("Oracle Developer", "Oracle", "Rabat", 12000));
+        List<Application> results = tracker.search("oracle");
+        assertEquals(List.of(app), results);
+    }
+    @Test
+    void searchIgnoresLabelSymbols() {
+        assertTrue(tracker.search("@").isEmpty());
+        assertTrue(tracker.search("(").isEmpty());
+    }
+    @Test
+    void searchWithNullReturnsEmptyList() {
+        assertTrue(tracker.search(null).isEmpty());
     }
 }
