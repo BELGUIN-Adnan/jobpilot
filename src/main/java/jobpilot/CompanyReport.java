@@ -2,39 +2,47 @@ package jobpilot;
 
 import java.util.List;
 
-/** Numbers about one company. */
+/**
+ * Numbers about one company.
+ */
 public class CompanyReport {
     private final List<Application> applications;
 
     public CompanyReport(List<Application> applications) {
-        this.applications = applications;
+        this.applications = (applications == null) ? List.of() : applications;
     }
 
     public int applicationsAt(String company) {
-        int total = 0;
-        for (Application application : applications) {
-            if (application.getOffer().company() == company) {
-                total++;
-            }
+        if (company == null || company.isBlank()) {
+            return 0;
         }
-        return total;
+        long total = applications.stream().filter(application -> application.getOffer().company().equalsIgnoreCase(company)).count();
+        return (int) total;
     }
 
     public int answersFrom(String company) {
-        int answers = 0;
-        for (Application application : applications) {
-            if (application.getOffer().company() == company && application.getStatus() != Status.APPLIED) {
-                answers++;
-            }
+        if (company == null || company.isBlank()) {
+            return 0;
         }
-        return answers;
+        long answers = applications.stream()
+                .filter(app -> app.getOffer().company().equalsIgnoreCase(company))
+                .filter(app -> app.getStatus() != Status.APPLIED)
+                .count();
+        return (int) answers;
     }
 
     public int answerRate(String company) {
-        return answersFrom(company) / applicationsAt(company) * 100;
+        int applications = applicationsAt(company);
+        if (applications == 0) {
+            return 0;
+        }
+        return (int) Math.round((double) answersFrom(company) / applications * 100);
     }
 
     public String summary(String company) {
-        return company + ": " + applicationsAt(company) + " application(s), " + answerRate(company) + "% answered";
+        return String.format("%s: %d application(s), %d%% answered",
+                company,
+                applicationsAt(company),
+                answerRate(company));
     }
 }

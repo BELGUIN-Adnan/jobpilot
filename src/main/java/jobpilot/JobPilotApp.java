@@ -35,6 +35,10 @@ public class JobPilotApp {
                     System.out.print("Search for: ");
                     search(tracker, scanner);
                 }
+                case 7 -> {
+                    System.out.print("enter the company: ");
+                    companyReport(tracker, scanner);
+                }
                 case 0 -> System.out.println("Goodbye!");
                 default -> System.out.println("Unknown choice. ");
             }
@@ -50,6 +54,7 @@ public class JobPilotApp {
                 4. Filter by status
                 5. Statistics
                 6. Search
+                7. Company report
                 0. Quit
                 """;
         System.out.print(menu);
@@ -161,5 +166,15 @@ public class JobPilotApp {
         } else {
             result.forEach(System.out::println);
         }
+    }
+
+    public static void companyReport(ApplicationTracker tracker, Scanner scanner) {
+        String choice = scanner.nextLine().trim();
+        if (choice.isBlank()) {
+            System.out.println("Please type a company to search for.");
+            return;
+        }
+        CompanyReport report = new CompanyReport(tracker.all());
+        System.out.println(report.summary(choice));
     }
 }
