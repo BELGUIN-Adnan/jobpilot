@@ -1,6 +1,8 @@
 package jobpilot;
 
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Scanner;
 import java.util.List;
@@ -11,6 +13,16 @@ public class JobPilotApp {
         int choice;
         Scanner scanner = new Scanner(System.in);
         ApplicationTracker tracker = new ApplicationTracker();
+        ApplicationStore store = new ApplicationStore(Path.of("data/applications.json"));
+        try {
+            List<SavedApplication> savedApps = store.load();
+            for (SavedApplication saved : savedApps) {
+                Application app = tracker.add(saved.offer());
+
+            }
+        } catch (IOException e) {
+            System.out.println("Could not load saved applications: " + e.getMessage());
+        }
         do {
             menu();
             System.out.print("Choose: ");
