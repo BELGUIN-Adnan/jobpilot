@@ -9,7 +9,7 @@ import java.util.List;
 import java.nio.file.Path;
 
 public class ApplicationStore {
-    Path file;
+    private final Path file;
 
     public ApplicationStore(Path file) {
         this.file = file;

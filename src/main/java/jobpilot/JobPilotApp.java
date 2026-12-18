@@ -17,11 +17,12 @@ public class JobPilotApp {
         try {
             List<SavedApplication> savedApps = store.load();
             for (SavedApplication saved : savedApps) {
-                Application app = tracker.add(saved.offer());
-
+                tracker.restore(saved);
             }
         } catch (IOException e) {
             System.out.println("Could not load saved applications: " + e.getMessage());
+            System.out.println("Fix or remove the file before starting JobPilot.");
+            return;
         }
         do {
             menu();
@@ -31,13 +32,17 @@ public class JobPilotApp {
                 case 1 -> {
                     try {
                         Application app = tracker.add(addJobOffer(scanner));
-                        System.out.printf("Saved as #%d%n", app.getId());
+                        storeApplications(store, tracker);
+                        System.out.printf("Added as #%d%n", app.getId());
                     } catch (DuplicateOfferException e) {
                         System.out.println("Not added. " + e.getMessage());
                     }
                 }
                 case 2 -> listAllApps(tracker);
-                case 3 -> changeStatus(tracker, scanner);
+                case 3 -> {
+                    changeStatus(tracker, scanner);
+                    storeApplications(store, tracker);
+                }
                 case 4 -> {
                     System.out.print("enter the status: ");
                     listAppsByStatus(tracker, scanner.nextLine());
@@ -59,7 +64,7 @@ public class JobPilotApp {
 
     public static void menu() {
         String menu = """
-                === JobPilot v1 ===
+                === JobPilot v2 ===
                 1. Add an application
                 2. List all applications
                 3. Change a status
@@ -86,6 +91,14 @@ public class JobPilotApp {
         System.out.print("enter the offer salary : ");
         salary = choice(input);
         return new JobOffer(title, company, city, salary);
+    }
+
+    public static void storeApplications(ApplicationStore store, ApplicationTracker tracker) {
+        try {
+            store.save(tracker.all());
+        } catch (IOException e) {
+            System.out.println("Could not save your applications: " + e.getMessage());
+        }
     }
 
     public static int choice(Scanner scanner) {

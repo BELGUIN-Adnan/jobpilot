@@ -22,3 +22,5 @@ out/
 # OS junk
 Thumbs.db
 .DS_Store
+# Application data
+data/

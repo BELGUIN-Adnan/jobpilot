@@ -2,9 +2,6 @@ package jobpilot;
 
 import java.util.List;
 
-/**
- * Numbers about one company.
- */
 public class CompanyReport {
     private final List<Application> applications;
 

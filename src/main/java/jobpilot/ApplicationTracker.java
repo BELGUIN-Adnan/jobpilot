@@ -19,6 +19,13 @@ public class ApplicationTracker {
         return newApp;
     }
 
+    public void restore(SavedApplication save) {
+        if (!keys.add(OfferKey.from(save.offer()))) {
+            throw new DuplicateOfferException("Already in your list: " + save.offer().label());
+        }
+        applications.add(new Application(save.id(), save.status(), save.offer()));
+    }
+
 
     public int size() {
         return applications.size();

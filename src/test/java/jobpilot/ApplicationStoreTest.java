@@ -85,4 +85,47 @@ class ApplicationStoreTest {
         IOException ex = assertThrows(IOException.class, store::load);
         assertEquals("Failed to load applications from " + damagedFile, ex.getMessage());
     }
+
+    @Test
+    void restartKeepsSameIdAndStatus() throws IOException {
+        ApplicationStore store = new ApplicationStore(folder.resolve("applications.json"));
+        ApplicationTracker tracker1 = new ApplicationTracker();
+        Application app = tracker1.add(new JobOffer("Backend Developer", "NTT DATA", "Tetouan", 9000));
+        tracker1.changeStatus(app.getId(), Status.INTERVIEW);
+        store.save(tracker1.all());
+
+        ApplicationTracker tracker2 = new ApplicationTracker();
+        List<SavedApplication> savedApps = store.load();
+        for (SavedApplication saved : savedApps) {
+            tracker2.restore(saved);
+        }
+
+        Application restored = tracker2.all().get(0);
+        assertEquals(app.getId(), restored.getId());
+        assertEquals(Status.INTERVIEW, restored.getStatus());
+    }
+
+    @Test
+    void restartGivesNewIdToNewApplication() {
+        ApplicationTracker tracker = new ApplicationTracker();
+        JobOffer firstOffer = new JobOffer("Backend Developer", "NTT DATA", "Tetouan", 9000);
+        tracker.restore(new SavedApplication(100, Status.APPLIED, firstOffer));
+        Application second = tracker.add(new JobOffer("Java Developer", "Capgemini", "Casablanca", 11000));
+        assertTrue(second.getId() > 100);
+    }
+
+    @Test
+    void restartRefusesDuplicateOffer() throws IOException {
+        ApplicationStore store = new ApplicationStore(folder.resolve("applications.json"));
+        ApplicationTracker tracker1 = new ApplicationTracker();
+        Application first = tracker1.add(new JobOffer("Backend Developer", "NTT DATA", "Tetouan", 9000));
+        store.save(tracker1.all());
+
+        ApplicationTracker tracker2 = new ApplicationTracker();
+        List<SavedApplication> savedApps = store.load();
+        for (SavedApplication saved : savedApps) {
+            tracker2.restore(saved);
+        }
+        assertThrows(DuplicateOfferException.class, () -> tracker2.add(first.getOffer()));
+    }
 }

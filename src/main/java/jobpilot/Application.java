@@ -13,6 +13,16 @@ public class Application {
         automaticId++;
     }
 
+    Application(int id, Status status, JobOffer offer) {
+        this.id = id;
+        this.appStatus = status;
+        this.offer = offer;
+        if (id >= automaticId) {
+            automaticId = id + 1;
+        }
+
+    }
+
     public int getId() {
         return id;
     }
