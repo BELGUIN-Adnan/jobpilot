@@ -231,11 +231,13 @@ class ApplicationTrackerTest {
         List<Application> results = tracker.search("oracle");
         assertEquals(List.of(app), results);
     }
+
     @Test
     void searchIgnoresLabelSymbols() {
         assertTrue(tracker.search("@").isEmpty());
         assertTrue(tracker.search("(").isEmpty());
     }
+
     @Test
     void searchWithNullReturnsEmptyList() {
         assertTrue(tracker.search(null).isEmpty());

@@ -93,11 +93,11 @@ class ApplicationStoreTest {
         Application app = tracker1.add(new JobOffer("Backend Developer", "NTT DATA", "Tetouan", 9000));
         tracker1.changeStatus(app.getId(), Status.INTERVIEW);
         store.save(tracker1.all());
-
-        ApplicationTracker tracker2 = new ApplicationTracker();
+        InMemoryApplicationRepository memoRepo = new InMemoryApplicationRepository();
+        ApplicationTracker tracker2 = new ApplicationTracker(memoRepo);
         List<SavedApplication> savedApps = store.load();
         for (SavedApplication saved : savedApps) {
-            tracker2.restore(saved);
+            memoRepo.restore(saved);
         }
 
         Application restored = tracker2.all().get(0);
@@ -107,9 +107,10 @@ class ApplicationStoreTest {
 
     @Test
     void restartGivesNewIdToNewApplication() {
-        ApplicationTracker tracker = new ApplicationTracker();
+        InMemoryApplicationRepository memoRepo = new InMemoryApplicationRepository();
+        ApplicationTracker tracker = new ApplicationTracker(memoRepo);
         JobOffer firstOffer = new JobOffer("Backend Developer", "NTT DATA", "Tetouan", 9000);
-        tracker.restore(new SavedApplication(100, Status.APPLIED, firstOffer));
+        memoRepo.restore(new SavedApplication(100, Status.APPLIED, firstOffer));
         Application second = tracker.add(new JobOffer("Java Developer", "Capgemini", "Casablanca", 11000));
         assertTrue(second.getId() > 100);
     }
@@ -120,11 +121,11 @@ class ApplicationStoreTest {
         ApplicationTracker tracker1 = new ApplicationTracker();
         Application first = tracker1.add(new JobOffer("Backend Developer", "NTT DATA", "Tetouan", 9000));
         store.save(tracker1.all());
-
-        ApplicationTracker tracker2 = new ApplicationTracker();
+        InMemoryApplicationRepository memoRepo = new InMemoryApplicationRepository();
+        ApplicationTracker tracker2 = new ApplicationTracker(memoRepo);
         List<SavedApplication> savedApps = store.load();
         for (SavedApplication saved : savedApps) {
-            tracker2.restore(saved);
+            memoRepo.restore(saved);
         }
         assertThrows(DuplicateOfferException.class, () -> tracker2.add(first.getOffer()));
     }

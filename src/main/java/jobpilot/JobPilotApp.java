@@ -12,12 +12,13 @@ public class JobPilotApp {
     public static void main(String[] args) {
         int choice;
         Scanner scanner = new Scanner(System.in);
-        ApplicationTracker tracker = new ApplicationTracker();
+        InMemoryApplicationRepository memoRepo = new InMemoryApplicationRepository();
+        ApplicationTracker tracker = new ApplicationTracker(memoRepo);
         ApplicationStore store = new ApplicationStore(Path.of("data/applications.json"));
         try {
             List<SavedApplication> savedApps = store.load();
             for (SavedApplication saved : savedApps) {
-                tracker.restore(saved);
+                memoRepo.restore(saved);
             }
         } catch (IOException e) {
             System.out.println("Could not load saved applications: " + e.getMessage());

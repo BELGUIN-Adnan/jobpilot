@@ -3,39 +3,32 @@ package jobpilot;
 import java.util.*;
 
 public class ApplicationTracker {
+    private final ApplicationRepository repository;
 
-    private final List<Application> applications = new ArrayList<>();
-    private final Set<OfferKey> keys = new HashSet<>();
+    public ApplicationTracker(ApplicationRepository repository) {
+        this.repository = repository;
+    }
+
+    public ApplicationTracker() {
+        this(new InMemoryApplicationRepository());
+    }
 
     public Application add(JobOffer offer) {
         if (offer == null) {
             throw new IllegalArgumentException("The offer is required.");
         }
-        if (!keys.add(OfferKey.from(offer))) {
-            throw new DuplicateOfferException("Already in your list: " + offer.label());
-        }
-        Application newApp = new Application(offer);
-        applications.add(newApp);
-        return newApp;
+        return repository.add(offer);
     }
-
-    public void restore(SavedApplication save) {
-        if (!keys.add(OfferKey.from(save.offer()))) {
-            throw new DuplicateOfferException("Already in your list: " + save.offer().label());
-        }
-        applications.add(new Application(save.id(), save.status(), save.offer()));
-    }
-
 
     public int size() {
-        return applications.size();
+        return repository.findAll().size();
     }
 
     public Optional<Application> findById(int id) {
         if (id <= 0) {
             return Optional.empty();
         }
-        return applications.stream().filter(application -> application.getId() == id).findFirst();
+        return repository.findAll().stream().filter(application -> application.getId() == id).findFirst();
     }
 
     public void changeStatus(int id, Status next) {
@@ -48,36 +41,39 @@ public class ApplicationTracker {
         if (!foundApp.moveTo(next)) {
             throw new IllegalStateException("Not allowed: " + current + " → " + next + ".");
         }
+        repository.update(foundApp);
     }
 
     public List<Application> all() {
-        return new ArrayList<>(applications);
+        return repository.findAll();
     }
 
     public int count(Status status) {
         if (status == null) {
             return 0;
         }
-        return (int) applications.stream()
+        return (int) repository.findAll().stream()
                 .filter(application -> application.getStatus() == status)
                 .count();
     }
 
     public List<Application> byStatus(Status status) {
-        return applications.stream()
+        return repository.findAll().stream()
                 .filter(application -> application.getStatus() == status)
                 .toList();
     }
 
     public double responseRate() {
-        if (this.size() == 0) {
+
+        List<Application> apps = repository.findAll();
+        if (apps.isEmpty()) {
             return 0.0;
         }
-        return (this.size() - count(Status.APPLIED)) * 100.0 / this.size();
+        return (apps.size() - count(Status.APPLIED)) * 100.0 / apps.size();
     }
 
     public double averageSalary() {
-        return applications.stream().filter(app -> app.getOffer() != null && app.getOffer().hasSalary())
+        return repository.findAll().stream().filter(app -> app.getOffer() != null && app.getOffer().hasSalary())
                 .mapToDouble(app -> app.getOffer().salary()).average().orElse(0.0);
     }
 
@@ -89,6 +85,7 @@ public class ApplicationTracker {
     }
 
     public Map<Status, Integer> countByStatus() {
+        List<Application> applications = repository.findAll();
         Map<Status, Integer> result = new HashMap<>();
         for (Status status : Status.values()) {
             result.put(status, 0);
@@ -105,7 +102,7 @@ public class ApplicationTracker {
             return List.of();
         }
         String editedText = text.trim().toLowerCase();
-        return applications.stream().filter(app -> app.getOffer().title().toLowerCase()
+        return repository.findAll().stream().filter(app -> app.getOffer().title().toLowerCase()
                 .contains(editedText)
                 || app.getOffer().company().toLowerCase().contains(editedText)
                 || app.getOffer().city().toLowerCase().contains(editedText)).toList();
