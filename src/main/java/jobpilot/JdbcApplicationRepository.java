@@ -23,7 +23,8 @@ public class JdbcApplicationRepository implements ApplicationRepository {
                         result.getInt("salary"))
         );
     }
-@Override
+
+    @Override
     public List<Application> findAll() {
         List<Application> appList = new ArrayList<>();
         String query = """
@@ -45,10 +46,11 @@ public class JdbcApplicationRepository implements ApplicationRepository {
             }
 
         } catch (SQLException e) {
-            throw new StorageException(e.getMessage());
+            throw new StorageException("Failed to fetch applications", e);
         }
         return appList;
     }
+
     @Override
     public Application add(JobOffer offer) {
         throw new UnsupportedOperationException();
