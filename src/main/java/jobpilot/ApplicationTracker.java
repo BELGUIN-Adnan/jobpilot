@@ -69,7 +69,10 @@ public class ApplicationTracker {
         if (apps.isEmpty()) {
             return 0.0;
         }
-        return (apps.size() - count(Status.APPLIED)) * 100.0 / apps.size();
+        long responded = apps.stream()
+                .filter(app -> app.getStatus() != Status.APPLIED)
+                .count();
+        return responded * 100.0 / apps.size();
     }
 
     public double averageSalary() {
