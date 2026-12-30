@@ -8,6 +8,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class JdbcApplicationRepositoryTest {
     private static Connection connection;
     private ApplicationRepository repository;
+    private static final String selectCompanies = "SELECT COUNT(*) FROM companies";
 
     @BeforeAll
     static void openConnection() throws SQLException {
@@ -56,5 +58,79 @@ class JdbcApplicationRepositoryTest {
         assertEquals(1, all.get(0).getId());
         assertEquals(Status.INTERVIEW, all.get(0).getStatus());
         assertEquals(new JobOffer("Backend Developer", "NTT DATA", "Tetouan", 9000), all.get(0).getOffer());
+    }
+
+    @Test
+    void firstAppGetIdOneAndFindAllGivesItBack() {
+        ApplicationTracker tracker = new ApplicationTracker(repository);
+        JobOffer offer = new JobOffer("java backend", "NTT DATA", "tetouan", 7000);
+
+        Application added = tracker.add(offer);
+        assertEquals(1, added.getId());
+
+        List<Application> all = repository.findAll();
+        assertEquals(1, all.size());
+        assertEquals(1, all.getFirst().getId());
+        assertEquals(Status.APPLIED, all.getFirst().getStatus());
+        assertEquals(offer, all.getFirst().getOffer());
+    }
+
+    @Test
+    void twoApplicationsAtSameCompanyCreateOnlyOneCompany() throws SQLException {
+        ApplicationTracker tracker = new ApplicationTracker(repository);
+        JobOffer offer = new JobOffer("java backend", "Atos", "tetouan", 7000);
+        JobOffer offer2 = new JobOffer("java frontEnd", "ATOS", "rabat", 7000);
+        tracker.add(offer);
+        tracker.add(offer2);
+        assertEquals(2, repository.findAll().size());
+        try (PreparedStatement statement = connection.prepareStatement(selectCompanies);
+             ResultSet result = statement.executeQuery()) {
+            result.next();
+            assertEquals(1, result.getInt(1));
+            assertEquals(2, repository.findAll().size());
+        }
+    }
+
+    @Test
+    void sameOfferWithDifferentCaseIsRefusedAndOnlyOneApplicationIsStored() {
+        ApplicationTracker tracker = new ApplicationTracker(repository);
+        JobOffer offer = new JobOffer("java backend", "Atos", "tetouan", 7000);
+        JobOffer offer2 = new JobOffer("JAVA BACKEND", "ATOS", "TETOUAN", 7000);
+        tracker.add(offer);
+        DuplicateOfferException e = assertThrows(DuplicateOfferException.class, () -> tracker.add(offer2));
+        assertEquals("Already in your list: " + offer2.label(), e.getMessage());
+        assertEquals(1, tracker.all().size());
+    }
+
+    @Test
+    void refusedOfferAtNewCompanyThrowsStorageExceptionWithoutStoringCompany() throws SQLException {
+        ApplicationTracker tracker = new ApplicationTracker(repository);
+        JobOffer offer = new JobOffer("", "Atos", "tetouan", 7000);
+        StorageException e = assertThrows(StorageException.class, () -> tracker.add(offer));
+        assertEquals("Failed to insert application", e.getMessage());
+
+        try (PreparedStatement statement = connection.prepareStatement(selectCompanies);
+             ResultSet result = statement.executeQuery()) {
+            result.next();
+            assertEquals(0, result.getInt(1));
+        }
+    }
+
+    @Test
+    void afterRefusedAddNextAddWorksNormally() {
+        ApplicationTracker tracker = new ApplicationTracker(repository);
+        JobOffer firstOffer = new JobOffer("java backend", "Atos", "tetouan", 7000);
+        JobOffer duplicateOffer = new JobOffer("JAVA BACKEND", "ATOS", "TETOUAN", 7000);
+        JobOffer nextOffer = new JobOffer("java frontend", "NTT DATA", "rabat", 8000);
+
+        tracker.add(firstOffer);
+        assertThrows(DuplicateOfferException.class, () -> tracker.add(duplicateOffer));
+
+        Application addedAfterRefusal = tracker.add(nextOffer);
+
+        assertEquals(3, addedAfterRefusal.getId());
+        assertEquals(Status.APPLIED, addedAfterRefusal.getStatus());
+        assertEquals(nextOffer, addedAfterRefusal.getOffer());
+        assertEquals(2, repository.findAll().size());
     }
 }
