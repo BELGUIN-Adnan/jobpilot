@@ -133,6 +133,20 @@ public class JdbcApplicationRepository implements ApplicationRepository {
 
     @Override
     public void update(Application application) {
-        throw new UnsupportedOperationException();
+        String query = """
+                UPDATE applications
+                SET status=?
+                WHERE id=?
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(query)) {
+            statement.setString(1, application.getStatus().name());
+            statement.setInt(2, application.getId());
+            int rowAffected = statement.executeUpdate();
+            if (rowAffected == 0) {
+                throw new ApplicationNotFoundException("No application with id " + application.getId() + ".");
+            }
+        } catch (SQLException e) {
+            throw new StorageException("Failed to update application", e);
+        }
     }
 }

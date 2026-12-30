@@ -133,4 +133,59 @@ class JdbcApplicationRepositoryTest {
         assertEquals(nextOffer, addedAfterRefusal.getOffer());
         assertEquals(2, repository.findAll().size());
     }
+
+    @Test
+    void statusChangePersistsAcrossRestart() {
+        ApplicationTracker tracker = new ApplicationTracker(repository);
+        Application added = tracker.add(new JobOffer("java backend", "Atos", "tetouan", 7000));
+        tracker.changeStatus(added.getId(), Status.INTERVIEW);
+        ApplicationRepository restartedRepository = new JdbcApplicationRepository(connection);
+        ApplicationTracker restartedTracker = new ApplicationTracker(restartedRepository);
+        assertEquals(Status.INTERVIEW, restartedTracker.all().getFirst().getStatus());
+        assertEquals(added.getId(), restartedTracker.all().getFirst().getId());
+    }
+
+    @Test
+    void sameOfferIsStillRefusedAfterRestart() {
+        ApplicationTracker tracker = new ApplicationTracker(repository);
+        JobOffer offer = new JobOffer("java backend", "Atos", "tetouan", 7000);
+        tracker.add(offer);
+
+        ApplicationRepository restartedRepository = new JdbcApplicationRepository(connection);
+        ApplicationTracker restartedTracker = new ApplicationTracker(restartedRepository);
+
+        JobOffer sameOfferDifferentCase = new JobOffer("JAVA BACKEND", "ATOS", "TETOUAN", 7000);
+        DuplicateOfferException e = assertThrows(
+                DuplicateOfferException.class,
+                () -> restartedTracker.add(sameOfferDifferentCase)
+        );
+        assertEquals("Already in your list: " + sameOfferDifferentCase.label(), e.getMessage());
+        assertEquals(1, restartedTracker.all().size());
+    }
+
+    @Test
+    void changingOneApplicationDoesNotChangeOtherOnes() {
+        ApplicationTracker tracker = new ApplicationTracker(repository);
+        Application first = tracker.add(new JobOffer("java backend", "Atos", "tetouan", 7000));
+        Application second = tracker.add(new JobOffer("java frontend", "NTT DATA", "rabat", 8000));
+
+        tracker.changeStatus(first.getId(), Status.INTERVIEW);
+
+        ApplicationRepository restartedRepository = new JdbcApplicationRepository(connection);
+        ApplicationTracker restartedTracker = new ApplicationTracker(restartedRepository);
+        List<Application> all = restartedTracker.all();
+
+        assertEquals(2, all.size());
+        assertEquals(Status.INTERVIEW, all.get(0).getStatus());
+        assertEquals(Status.APPLIED, all.get(1).getStatus());
+    }
+
+    @Test
+    void updatingApplicationNotInDatabaseThrowsApplicationNotFoundException() {
+        JobOffer offer = new JobOffer("java backend", "Atos", "tetouan", 7000);
+        Application nonExistent = new Application(999, Status.INTERVIEW, offer);
+
+        ApplicationNotFoundException e = assertThrows(ApplicationNotFoundException.class, () -> repository.update(nonExistent));
+        assertEquals("No application with id " + nonExistent.getId() + ".", e.getMessage());
+    }
 }
