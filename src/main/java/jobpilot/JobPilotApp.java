@@ -57,7 +57,7 @@ public class JobPilotApp {
 
     public static void menu() {
         String menu = """
-                === JobPilot v2 ===
+                === JobPilot v3 ===
                 1. Add an application
                 2. List all applications
                 3. Change a status
