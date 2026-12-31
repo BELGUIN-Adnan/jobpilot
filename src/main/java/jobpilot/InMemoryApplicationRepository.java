@@ -34,11 +34,4 @@ public class InMemoryApplicationRepository implements ApplicationRepository {
         }
         throw new ApplicationNotFoundException("No application with id " + application.getId() + ".");
     }
-
-    public void restore(SavedApplication save) {
-        if (!keys.add(OfferKey.from(save.offer()))) {
-            throw new DuplicateOfferException("Already in your list: " + save.offer().label());
-        }
-        applications.add(new Application(save.id(), save.status(), save.offer()));
-    }
 }

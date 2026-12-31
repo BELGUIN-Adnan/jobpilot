@@ -1,8 +1,7 @@
 package jobpilot;
 
-
-import java.io.IOException;
-import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Map;
 import java.util.Scanner;
 import java.util.List;
@@ -10,57 +9,50 @@ import java.util.List;
 public class JobPilotApp {
 
     public static void main(String[] args) {
-        int choice;
-        Scanner scanner = new Scanner(System.in);
-        InMemoryApplicationRepository memoRepo = new InMemoryApplicationRepository();
-        ApplicationTracker tracker = new ApplicationTracker(memoRepo);
-        ApplicationStore store = new ApplicationStore(Path.of("data/applications.json"));
-        try {
-            List<SavedApplication> savedApps = store.load();
-            for (SavedApplication saved : savedApps) {
-                memoRepo.restore(saved);
-            }
-        } catch (IOException e) {
-            System.out.println("Could not load saved applications: " + e.getMessage());
-            System.out.println("Fix or remove the file before starting JobPilot.");
-            return;
-        }
-        do {
-            menu();
-            System.out.print("Choose: ");
-            choice = choice(scanner);
-            switch (choice) {
-                case 1 -> {
-                    try {
-                        Application app = tracker.add(addJobOffer(scanner));
-                        storeApplications(store, tracker);
-                        System.out.printf("Added as #%d%n", app.getId());
-                    } catch (DuplicateOfferException e) {
-                        System.out.println("Not added. " + e.getMessage());
+        try (Connection connection = Database.connect("jobpilot"); Scanner scanner = new Scanner(System.in)) {
+            int choice = -1;
+            ApplicationRepository jdbcRepo = new JdbcApplicationRepository(connection);
+            ApplicationTracker tracker = new ApplicationTracker(jdbcRepo);
+            do {
+                try {
+                    menu();
+                    System.out.print("Choose: ");
+                    choice = choice(scanner);
+                    switch (choice) {
+                        case 1 -> {
+                            try {
+                                Application app = tracker.add(addJobOffer(scanner));
+                                System.out.printf("Added as #%d%n", app.getId());
+                            } catch (DuplicateOfferException e) {
+                                System.out.println("Not added. " + e.getMessage());
+                            }
+                        }
+                        case 2 -> listAllApps(tracker);
+                        case 3 -> changeStatus(tracker, scanner);
+                        case 4 -> {
+                            System.out.print("enter the status: ");
+                            listAppsByStatus(tracker, scanner.nextLine());
+                        }
+                        case 5 -> statistics(tracker);
+                        case 6 -> {
+                            System.out.print("Search for: ");
+                            search(tracker, scanner);
+                        }
+                        case 7 -> {
+                            System.out.print("enter the company: ");
+                            companyReport(tracker, scanner);
+                        }
+                        case 0 -> System.out.println("Goodbye!");
+                        default -> System.out.println("Unknown choice. ");
                     }
+                } catch (StorageException e) {
+                    System.out.println("Database error: " + e.getMessage());
                 }
-                case 2 -> listAllApps(tracker);
-                case 3 -> {
-                    changeStatus(tracker, scanner);
-                    storeApplications(store, tracker);
-                }
-                case 4 -> {
-                    System.out.print("enter the status: ");
-                    listAppsByStatus(tracker, scanner.nextLine());
-                }
-                case 5 -> statistics(tracker);
-                case 6 -> {
-                    System.out.print("Search for: ");
-                    search(tracker, scanner);
-                }
-                case 7 -> {
-                    System.out.print("enter the company: ");
-                    companyReport(tracker, scanner);
-                }
-                case 0 -> System.out.println("Goodbye!");
-                default -> System.out.println("Unknown choice. ");
-            }
-        } while (choice != 0);
+            } while (choice != 0);
+
+        } catch (SQLException e) {
+            System.out.println("Could not connect to database: " + e.getMessage());
+        }
     }
 
     public static void menu() {
@@ -92,14 +84,6 @@ public class JobPilotApp {
         System.out.print("enter the offer salary : ");
         salary = choice(input);
         return new JobOffer(title, company, city, salary);
-    }
-
-    public static void storeApplications(ApplicationStore store, ApplicationTracker tracker) {
-        try {
-            store.save(tracker.all());
-        } catch (IOException e) {
-            System.out.println("Could not save your applications: " + e.getMessage());
-        }
     }
 
     public static int choice(Scanner scanner) {
